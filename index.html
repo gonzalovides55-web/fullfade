@@ -392,10 +392,7 @@
     const ACTIVE_ID_KEY = 'full_fade_active_client_id_v1';
 
     // Datos de ejemplo precargados en los 3 estados clave del negocio
-    const DEFAULT_CLIENTS = [
-     }
-    ];
-
+    const DEFAULT_CLIENTS = 
     let clients = [];
     let selectedClientId = null;
     let currentMode = 'client'; // 'client' | 'barber'
@@ -407,7 +404,7 @@
     // =========================================================================
     function initApp() {
       try {
-        const saved = localStorage.getItem(STORAGE_KEY);
+        const saved = localStorage.getItem(STORAGE_KEY2);
         clients = saved ? JSON.parse(saved) : [...DEFAULT_CLIENTS];
         if (!Array.isArray(clients) || clients.length === 0) {
           clients = [...DEFAULT_CLIENTS];
