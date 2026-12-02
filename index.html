@@ -87,3 +87,377 @@
 
         <div id="mensajePremio" class="hidden p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-semibold text-center">
           ¡Tenés tu 7.º corte GRATIS disponible! Mostrá esta tarjeta en el local.
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-white/10 text-xs text-zinc-400">
+          <span id="ultimaVisitaDisplay">Última visita: Hoy</span>
+          <button onclick="cerrarSesionCliente()" class="text-zinc-400 hover:text-white underline">
+            Cambiar cliente
+          </button>
+        </div>
+      </div>
+
+      <!-- QR del mostrador -->
+      <div class="bg-zinc-900/70 border border-white/10 rounded-2xl p-5 text-center space-y-3">
+        <h3 class="text-sm font-bold">QR del mostrador</h3>
+        <p class="text-xs text-zinc-400">Al escanear este código, el cliente entra directo a su tarjeta sin ver el panel de barbero.</p>
+        <div class="bg-white p-3 rounded-2xl inline-block mx-auto">
+          <div id="qrcode"></div>
+        </div>
+        <p class="text-[11px] text-zinc-500 break-all" id="urlWebText"></p>
+      </div>
+    </section>
+
+    <!-- ==================== PANEL BARBERO ==================== -->
+    <section id="vistaBarbero" class="hidden space-y-5">
+
+      <!-- Login PIN Barbero -->
+      <div id="loginBarbero" class="bg-zinc-900 border border-white/10 rounded-2xl p-5 space-y-4">
+        <div>
+          <h2 class="text-lg font-bold">Acceso Barbero</h2>
+          <p class="text-xs text-zinc-400 mt-1">Ingresá el PIN para sumar sellos o administrar clientes. (PIN por defecto: <b>1234</b>)</p>
+        </div>
+        <div class="flex gap-2">
+          <input id="inputPin" type="password" inputmode="numeric" placeholder="PIN (1234)"
+            class="flex-1 px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-white/10 text-sm focus:outline-none focus:border-amber-500" />
+          <button onclick="verificarPin()" class="px-5 py-2.5 rounded-xl bg-amber-500 text-black font-bold text-sm">
+            Entrar
+          </button>
+        </div>
+      </div>
+
+      <!-- Panel de gestión -->
+      <div id="contenidoBarbero" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold">Clientes registrados</h2>
+            <p class="text-xs text-zinc-400">Sumá sellos, canjeá cortes gratis o borrá clientes.</p>
+          </div>
+          <button onclick="cargarListaBarbero()" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold">
+            Actualizar
+          </button>
+        </div>
+
+        <input id="buscadorBarbero" oninput="filtrarClientes()" type="text" placeholder="Buscar por nombre o teléfono..."
+          class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-sm focus:outline-none focus:border-amber-500" />
+
+        <div id="listaClientes" class="space-y-3">
+          <p class="text-xs text-zinc-400 text-center py-6">Cargando clientes...</p>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================
+    // CONFIGURACIÓN DE SUPABASE (SOLO URL Y PUBLISHABLE KEY)
+    // =========================================================
+    const SUPABASE_URL = "https://cykbimwyinuytcoweqrp.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_2RJWg0er095mOeL8Vh33CQ_NmbNZ2p0";
+    const PIN_BARBERO = "1234";
+
+    const HEADERS_SUPABASE = {
+      "Content-Type": "application/json",
+      "apikey": SUPABASE_KEY,
+      "Authorization": `Bearer ${SUPABASE_KEY}`
+    };
+
+    let todosLosClientes = [];
+    let clienteActual = null;
+
+    // Inicializar QR y sesión guardada al cargar
+    window.addEventListener("DOMContentLoaded", () => {
+      const urlActual = window.location.origin + window.location.pathname;
+      document.getElementById("urlWebText").textContent = urlActual;
+      new QRCode(document.getElementById("qrcode"), {
+        text: urlActual,
+        width: 150,
+        height: 150
+      });
+
+      const guardado = localStorage.getItem("fullfade_cliente");
+      if (guardado) {
+        const datos = JSON.parse(guardado);
+        buscarYMostrarCliente(datos.phone, datos.name);
+      }
+    });
+
+    // Cambiar pestañas
+    function cambiarVista(vista) {
+      const esCliente = vista === "cliente";
+      document.getElementById("vistaCliente").classList.toggle("hidden", !esCliente);
+      document.getElementById("vistaBarbero").classList.toggle("hidden", esCliente);
+
+      document.getElementById("btnTabCliente").className = esCliente
+        ? "px-3 py-1.5 rounded-lg bg-amber-500 text-black transition"
+        : "px-3 py-1.5 rounded-lg text-zinc-400 hover:text-white transition";
+
+      document.getElementById("btnTabBarbero").className = !esCliente
+        ? "px-3 py-1.5 rounded-lg bg-amber-500 text-black transition"
+        : "px-3 py-1.5 rounded-lg text-zinc-400 hover:text-white transition";
+
+      if (!esCliente && !document.getElementById("contenidoBarbero").classList.contains("hidden")) {
+        cargarListaBarbero();
+      }
+    }
+
+    // ==================== FUNCIONES CLIENTE ====================
+    async function registrarOIngresarCliente(e) {
+      e.preventDefault();
+      const name = document.getElementById("inputNombre").value.trim();
+      const phone = document.getElementById("inputTelefono").value.trim();
+      if (!name || !phone) return;
+
+      const btn = document.getElementById("btnIngresar");
+      btn.disabled = true;
+      btn.textContent = "Conectando...";
+
+      try {
+        await buscarYMostrarCliente(phone, name);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Ver mi tarjeta";
+      }
+    }
+
+    async function buscarYMostrarCliente(phone, nameFallback) {
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/clients?phone=eq.${encodeURIComponent(phone)}&select=*`, {
+          headers: HEADERS_SUPABASE
+        });
+
+        if (!res.ok) {
+          console.error("Error consultando Supabase:", res.status, await res.text());
+          alert("No se pudo conectar con la base de datos. Revisá los permisos (RLS) de la tabla clients.");
+          return;
+        }
+
+        const data = await res.json();
+
+        if (data.length > 0) {
+          clienteActual = data[0];
+        } else {
+          // Crear nuevo cliente con 0 sellos
+          const crearRes = await fetch(`${SUPABASE_URL}/rest/v1/clients`, {
+            method: "POST",
+            headers: {
+              ...HEADERS_SUPABASE,
+              "Prefer": "return=representation"
+            },
+            body: JSON.stringify({
+              name: nameFallback,
+              phone: phone,
+              stamps: 0
+            })
+          });
+
+          if (!crearRes.ok) {
+            console.error("Error creando cliente:", crearRes.status, await crearRes.text());
+            alert("Error al registrar el cliente. Verificá que la política INSERT esté habilitada en Supabase.");
+            return;
+          }
+
+          const nuevo = await crearRes.json();
+          clienteActual = nuevo[0];
+        }
+
+        localStorage.setItem("fullfade_cliente", JSON.stringify({
+          name: clienteActual.name,
+          phone: clienteActual.phone
+        }));
+
+        renderizarTarjetaCliente(clienteActual);
+      } catch (err) {
+        console.error("Error de red:", err);
+        alert("Error de conexión con Supabase.");
+      }
+    }
+
+    function renderizarTarjetaCliente(cliente) {
+      document.getElementById("cajaRegistro").classList.add("hidden");
+      document.getElementById("tarjetaCliente").classList.remove("hidden");
+
+      const sellos = Number(cliente.stamps || 0);
+      document.getElementById("clienteNombreDisplay").textContent = cliente.name;
+      document.getElementById("clienteTelDisplay").textContent = cliente.phone;
+      document.getElementById("contadorSellos").textContent = `${Math.min(sellos, 6)}/6`;
+
+      const grilla = document.getElementById("grillaSellos");
+      grilla.innerHTML = "";
+
+      for (let i = 1; i <= 6; i++) {
+        const activo = i <= sellos;
+        grilla.innerHTML += `
+          <div class="aspect-square rounded-2xl border flex flex-col items-center justify-center ${
+            activo
+              ? "bg-amber-500 border-amber-400 text-black font-black"
+              : "bg-zinc-950/80 border-white/10 text-zinc-500"
+          }">
+            <span class="text-sm">${activo ? "✓" : i}</span>
+            <span class="text-[9px] uppercase mt-0.5">Sello</span>
+          </div>
+        `;
+      }
+
+      const gratis = sellos >= 6;
+      grilla.innerHTML += `
+        <div class="col-span-2 rounded-2xl border flex flex-col items-center justify-center p-2 ${
+          gratis
+            ? "bg-emerald-500 border-emerald-300 text-black font-black animate-pulse"
+            : "bg-zinc-950/80 border-dashed border-amber-500/40 text-amber-400"
+        }">
+          <span class="text-xs font-extrabold">7.º CORTE</span>
+          <span class="text-[10px] uppercase font-bold">${gratis ? "¡DISPONIBLE!" : "GRATIS"}</span>
+        </div>
+      `;
+
+      document.getElementById("mensajePremio").classList.toggle("hidden", !gratis);
+    }
+
+    function cerrarSesionCliente() {
+      localStorage.removeItem("fullfade_cliente");
+      clienteActual = null;
+      document.getElementById("tarjetaCliente").classList.add("hidden");
+      document.getElementById("cajaRegistro").classList.remove("hidden");
+    }
+
+    // ==================== FUNCIONES BARBERO ====================
+    function verificarPin() {
+      const pin = document.getElementById("inputPin").value.trim();
+      if (pin === PIN_BARBERO) {
+        document.getElementById("loginBarbero").classList.add("hidden");
+        document.getElementById("contenidoBarbero").classList.remove("hidden");
+        cargarListaBarbero();
+      } else {
+        alert("PIN incorrecto");
+      }
+    }
+
+    async function cargarListaBarbero() {
+      const contenedor = document.getElementById("listaClientes");
+      contenedor.innerHTML = `<p class="text-xs text-zinc-400 text-center py-4">Cargando...</p>`;
+
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/clients?select=*&order=created_at.desc`, {
+          headers: HEADERS_SUPABASE
+        });
+
+        if (!res.ok) {
+          contenedor.innerHTML = `<p class="text-xs text-red-400 text-center py-4">Error al cargar clientes (${res.status})</p>`;
+          return;
+        }
+
+        todosLosClientes = await res.json();
+        renderizarListaBarbero(todosLosClientes);
+      } catch (err) {
+        console.error(err);
+        contenedor.innerHTML = `<p class="text-xs text-red-400 text-center py-4">Error de conexión</p>`;
+      }
+    }
+
+    function filtrarClientes() {
+      const q = document.getElementById("buscadorBarbero").value.toLowerCase();
+      const filtrados = todosLosClientes.filter(c =>
+        (c.name || "").toLowerCase().includes(q) || (c.phone || "").toLowerCase().includes(q)
+      );
+      renderizarListaBarbero(filtrados);
+    }
+
+    function renderizarListaBarbero(lista) {
+      const contenedor = document.getElementById("listaClientes");
+      if (lista.length === 0) {
+        contenedor.innerHTML = `<p class="text-xs text-zinc-400 text-center py-6">No hay clientes registrados.</p>`;
+        return;
+      }
+
+      contenedor.innerHTML = lista.map(c => {
+        const sellos = Number(c.stamps || 0);
+        return `
+          <div class="bg-zinc-900 border border-white/10 rounded-2xl p-4 flex flex-col gap-3">
+            <div class="flex items-start justify-between">
+              <div>
+                <h3 class="font-bold text-sm">${escapeHtml(c.name)}</h3>
+                <p class="text-xs text-zinc-400">${escapeHtml(c.phone)}</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 font-bold text-xs">
+                ${sellos} / 6 sellos
+              </span>
+            </div>
+
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button onclick="actualizarSellos('${c.id}', ${sellos + 1})"
+                class="flex-1 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs transition">
+                +1 Sello
+              </button>
+
+              ${sellos >= 6 ? `
+                <button onclick="actualizarSellos('${c.id}', 0)"
+                  class="py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs transition">
+                  Canjear Gratis
+                </button>
+              ` : `
+                <button onclick="actualizarSellos('${c.id}', ${Math.max(0, sellos - 1)})"
+                  class="py-2 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold text-xs transition">
+                  -1
+                </button>
+              `}
+
+              <button onclick="borrarCliente('${c.id}', '${escapeHtml(c.name)}')"
+                class="py-2 px-3 rounded-xl bg-red-500/15 hover:bg-red-500/30 border border-red-500/30 text-red-400 font-semibold text-xs transition">
+                Borrar
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function actualizarSellos(id, nuevosSellos) {
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/clients?id=eq.${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          headers: HEADERS_SUPABASE,
+          body: JSON.stringify({ stamps: nuevosSellos })
+        });
+
+        if (!res.ok) {
+          alert("No se pudo actualizar los sellos. Revisá la política UPDATE en Supabase.");
+          return;
+        }
+
+        await cargarListaBarbero();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function borrarCliente(id, nombre) {
+      if (!confirm(`¿Seguro que querés borrar a ${nombre}?`)) return;
+
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/clients?id=eq.${encodeURIComponent(id)}`, {
+          method: "DELETE",
+          headers: HEADERS_SUPABASE
+        });
+
+        if (!res.ok) {
+          alert("No se pudo borrar el cliente. Revisá que la política DELETE esté habilitada en Supabase.");
+          return;
+        }
+
+        await cargarListaBarbero();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text || "";
+      return div.innerHTML;
+    }
+  </script>
+</body>
+</html>
