@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FULL FADE — Tarjeta de Fidelidad</title>
+  <title>FULL FADE — Tarjeta de Fidelización</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -17,7 +17,7 @@
 </head>
 <body class="min-h-screen flex flex-col items-center selection:bg-amber-500 selection:text-black">
 
-  <!-- ENCABEZADO -->
+  <!-- Encabezado -->
   <header class="w-full max-w-md px-4 pt-6 pb-4 flex items-center justify-between border-b border-white/10">
     <div class="flex items-center gap-3">
       <div class="w-10 h-10 rounded-xl bg-amber-500 text-black font-black text-base flex items-center justify-center shadow">
@@ -41,35 +41,33 @@
 
   <main class="w-full max-w-md px-4 py-6 space-y-6 flex-1">
 
-    <!-- ================= VISTA CLIENTE ================= -->
+    <!-- VISTA CLIENTE -->
     <section id="seccionCliente" class="space-y-6">
 
-      <!-- Formulario de ingreso / registro -->
       <div id="panelAccesoCliente" class="bg-zinc-900 border border-white/10 rounded-2xl p-5 space-y-4">
         <div>
           <h2 class="text-base font-bold">Tu tarjeta de sellos</h2>
-          <p class="text-xs text-zinc-400 mt-0.5">Ingresá tu nombre y teléfono para ver o crear tu tarjeta.</p>
+          <p class="text-xs text-zinc-400 mt-0.5">Ingresá tu nombre y teléfono para consultar o crear tu tarjeta.</p>
         </div>
 
         <form onsubmit="entrarCliente(event)" class="space-y-3">
           <div>
-            <label class="block text-xs text-zinc-400 mb-1">Nombre y Apellido</label>
-            <input id="nombreClienteInput" type="text" required placeholder="Ej: Gonzalo"
+            <label class="block text-xs text-zinc-400 mb-1">Nombre</label>
+            <input id="nombreClienteInput" type="text" required placeholder="Tu nombre"
               class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-white/10 text-sm focus:outline-none focus:border-amber-500" />
           </div>
           <div>
-            <label class="block text-xs text-zinc-400 mb-1">Teléfono / WhatsApp</label>
+            <label class="block text-xs text-zinc-400 mb-1">Teléfono</label>
             <input id="telefonoClienteInput" type="tel" required placeholder="Ej: 3865000000"
               class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-white/10 text-sm focus:outline-none focus:border-amber-500" />
           </div>
           <button id="btnEntrarCliente" type="submit"
             class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-sm transition">
-            Ver mi tarjeta
+            Ver tarjeta
           </button>
         </form>
       </div>
 
-      <!-- Tarjeta del cliente -->
       <div id="tarjetaActiva" class="hidden bg-zinc-900 border border-amber-500/40 rounded-2xl p-5 space-y-5 shadow-lg">
         <div class="flex items-center justify-between">
           <div>
@@ -85,346 +83,4 @@
 
         <div id="contenedorSellos" class="grid grid-cols-3 gap-2.5"></div>
 
-        <div id="avisoCorteGratis" class="hidden p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold text-center">
-          ¡Completaste los 6 sellos! Tenés tu 7.º corte gratis.
-        </div>
-
-        <div class="pt-2 border-t border-white/10 flex justify-between items-center">
-          <button onclick="refrescarTarjetaActual()" class="text-xs text-amber-400 hover:underline font-semibold">
-            Actualizar sellos
-          </button>
-          <button onclick="salirCliente()" class="text-xs text-zinc-400 hover:text-white underline">
-            Salir / Cambiar cuenta
-          </button>
-        </div>
-      </div>
-
-      <!-- QR del mostrador -->
-      <div class="bg-zinc-900/70 border border-white/10 rounded-2xl p-5 text-center space-y-3">
-        <h3 class="text-sm font-bold">QR del mostrador</h3>
-        <p class="text-xs text-zinc-400">Al escanear este código, el cliente entra directo a su tarjeta sin ver el panel de barbero.</p>
-        <div class="bg-white p-3 rounded-xl inline-block mx-auto">
-          <div id="qrBox"></div>
-        </div>
-        <p id="urlVisible" class="text-[11px] text-zinc-500 break-all"></p>
-      </div>
-    </section>
-
-    <!-- ================= VISTA BARBERO ================= -->
-    <section id="seccionBarbero" class="hidden space-y-5">
-
-      <!-- Login con contraseña -->
-      <div id="loginBarbero" class="bg-zinc-900 border border-white/10 rounded-2xl p-5 space-y-4">
-        <div>
-          <h2 class="text-base font-bold">Panel de barbero</h2>
-          <p class="text-xs text-zinc-400 mt-0.5">Ingresá tu contraseña para administrar clientes.</p>
-        </div>
-
-        <form onsubmit="validarPassword(event)" class="space-y-3">
-          <input id="passwordBarberoInput" type="password" required placeholder="Contraseña"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-white/10 text-sm focus:outline-none focus:border-amber-500" />
-          <button type="submit"
-            class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-sm transition">
-            Ingresar
-          </button>
-        </form>
-      </div>
-
-      <!-- Gestión de clientes -->
-      <div id="panelGestion" class="hidden space-y-4">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-base font-bold">Clientes registrados</h2>
-            <p class="text-xs text-zinc-400">Sumá sellos, canjeá cortes o borrá registros.</p>
-          </div>
-          <div class="flex gap-2">
-            <button onclick="cargarClientesBarbero()" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold">
-              Actualizar
-            </button>
-            <button onclick="cerrarSesionBarbero()" class="px-3 py-1.5 rounded-lg bg-zinc-900 border border-white/10 hover:bg-zinc-800 text-xs text-zinc-400">
-              Salir
-            </button>
-          </div>
-        </div>
-
-        <input id="buscarClienteInput" type="text" oninput="filtrarLista()" placeholder="Buscar por nombre o teléfono..."
-          class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-sm focus:outline-none focus:border-amber-500" />
-
-        <div id="listaClientesBarbero" class="space-y-3"></div>
-      </div>
-    </section>
-
-  </main>
-
-  <script>
-    // Configuración de Supabase y clave de barbero
-    const SUPABASE_URL = "https://cykbimwyinuytcoweqrp.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_2RJWg0er095mOeL8Vh33CQ_NmbNZ2p0";
-    const CLAVE_BARBERO = "171220013g";
-
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-    let clientesCache = [];
-    let barberoAutenticado = false;
-
-    window.addEventListener("DOMContentLoaded", () => {
-      const url = window.location.origin + window.location.pathname;
-      document.getElementById("urlVisible").textContent = url;
-      new QRCode(document.getElementById("qrBox"), {
-        text: url,
-        width: 140,
-        height: 140
-      });
-
-      const sesion = localStorage.getItem("fullfade_sesion");
-      if (sesion) {
-        try {
-          const { name, phone } = JSON.parse(sesion);
-          if (phone) cargarTarjetaCliente(phone, name);
-        } catch (e) {
-          localStorage.removeItem("fullfade_sesion");
-        }
-      }
-    });
-
-    function cambiarModo(modo) {
-      const esCliente = modo === "cliente";
-      document.getElementById("seccionCliente").classList.toggle("hidden", !esCliente);
-      document.getElementById("seccionBarbero").classList.toggle("hidden", esCliente);
-
-      document.getElementById("tabCliente").className = esCliente
-        ? "px-3 py-1.5 rounded-lg bg-amber-500 text-black"
-        : "px-3 py-1.5 rounded-lg text-zinc-400 hover:text-white";
-
-      document.getElementById("tabBarbero").className = !esCliente
-        ? "px-3 py-1.5 rounded-lg bg-amber-500 text-black"
-        : "px-3 py-1.5 rounded-lg text-zinc-400 hover:text-white";
-
-      if (!esCliente && barberoAutenticado) {
-        cargarClientesBarbero();
-      }
-    }
-
-    async function entrarCliente(e) {
-      e.preventDefault();
-      const name = document.getElementById("nombreClienteInput").value.trim();
-      const phone = document.getElementById("telefonoClienteInput").value.trim();
-      if (!name || !phone) return;
-
-      const btn = document.getElementById("btnEntrarCliente");
-      btn.disabled = true;
-      btn.textContent = "Conectando...";
-
-      try {
-        await cargarTarjetaCliente(phone, name);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Ver mi tarjeta";
-      }
-    }
-
-    async function refrescarTarjetaActual() {
-      const sesion = localStorage.getItem("fullfade_sesion");
-      if (!sesion) return;
-      const { name, phone } = JSON.parse(sesion);
-      await cargarTarjetaCliente(phone, name);
-    }
-
-    async function cargarTarjetaCliente(phone, name) {
-      const { data: existentes, error: errorBusqueda } = await db
-        .from("clients")
-        .select("*")
-        .eq("phone", phone)
-        .limit(1);
-
-      if (errorBusqueda) {
-        alert("Error de Supabase: " + errorBusqueda.message);
-        return;
-      }
-
-      let cliente = existentes && existentes[0];
-
-      if (!cliente) {
-        const { data: creado, error: errorCrear } = await db
-          .from("clients")
-          .insert([{ name: name, phone: phone, stamps: 0 }])
-          .select()
-          .single();
-
-        if (errorCrear) {
-          alert("No se pudo crear la tarjeta: " + errorCrear.message);
-          return;
-        }
-        cliente = creado;
-      }
-
-      localStorage.setItem("fullfade_sesion", JSON.stringify({
-        name: cliente.name,
-        phone: cliente.phone
-      }));
-
-      pintarTarjeta(cliente);
-    }
-
-    function pintarTarjeta(cliente) {
-      document.getElementById("panelAccesoCliente").classList.add("hidden");
-      document.getElementById("tarjetaActiva").classList.remove("hidden");
-
-      const sellos = Number(cliente.stamps || 0);
-      document.getElementById("nombreTarjeta").textContent = cliente.name;
-      document.getElementById("telefonoTarjeta").textContent = cliente.phone;
-      document.getElementById("sellosTexto").textContent = `${Math.min(sellos, 6)}/6`;
-
-      const grid = document.getElementById("contenedorSellos");
-      grid.innerHTML = "";
-
-      for (let i = 1; i <= 6; i++) {
-        const marcado = i <= sellos;
-        grid.innerHTML += `
-          <div class="h-16 rounded-xl border flex flex-col items-center justify-center ${
-            marcado
-              ? "bg-amber-500 border-amber-400 text-black font-black"
-              : "bg-zinc-950 border-white/10 text-zinc-500"
-          }">
-            <span class="text-sm">${marcado ? "✓" : i}</span>
-            <span class="text-[10px] uppercase">Sello</span>
-          </div>
-        `;
-      }
-
-      const gratis = sellos >= 6;
-      document.getElementById("avisoCorteGratis").classList.toggle("hidden", !gratis);
-    }
-
-    function salirCliente() {
-      localStorage.removeItem("fullfade_sesion");
-      document.getElementById("tarjetaActiva").classList.add("hidden");
-      document.getElementById("panelAccesoCliente").classList.remove("hidden");
-    }
-
-    function validarPassword(e) {
-      e.preventDefault();
-      const pass = document.getElementById("passwordBarberoInput").value.trim();
-      if (pass === CLAVE_BARBERO) {
-        barberoAutenticado = true;
-        document.getElementById("loginBarbero").classList.add("hidden");
-        document.getElementById("panelGestion").classList.remove("hidden");
-        document.getElementById("passwordBarberoInput").value = "";
-        cargarClientesBarbero();
-      } else {
-        alert("Contraseña incorrecta.");
-      }
-    }
-
-    function cerrarSesionBarbero() {
-      barberoAutenticado = false;
-      document.getElementById("panelGestion").classList.add("hidden");
-      document.getElementById("loginBarbero").classList.remove("hidden");
-    }
-
-    async function cargarClientesBarbero() {
-      const lista = document.getElementById("listaClientesBarbero");
-      lista.innerHTML = `<p class="text-xs text-zinc-400 text-center py-4">Cargando clientes...</p>`;
-
-      const { data, error } = await db
-        .from("clients")
-        .select("*")
-        .order("id", { ascending: false });
-
-      if (error) {
-        lista.innerHTML = `<p class="text-xs text-red-400 text-center py-4">Error: ${escaparTexto(error.message)}</p>`;
-        return;
-      }
-
-      clientesCache = data || [];
-      pintarListaBarbero(clientesCache);
-    }
-
-    function filtrarLista() {
-      const q = document.getElementById("buscarClienteInput").value.toLowerCase();
-      const filtrados = clientesCache.filter(c =>
-        (c.name || "").toLowerCase().includes(q) || (c.phone || "").toLowerCase().includes(q)
-      );
-      pintarListaBarbero(filtrados);
-    }
-
-    function pintarListaBarbero(items) {
-      const lista = document.getElementById("listaClientesBarbero");
-      if (!items.length) {
-        lista.innerHTML = `<p class="text-xs text-zinc-400 text-center py-6">No hay clientes para mostrar.</p>`;
-        return;
-      }
-
-      lista.innerHTML = items.map(c => {
-        const sellos = Number(c.stamps || 0);
-        return `
-          <div class="bg-zinc-900 border border-white/10 rounded-xl p-4 space-y-3">
-            <div class="flex items-center justify-between">
-              <div>
-                <h3 class="font-bold text-sm">${escaparTexto(c.name)}</h3>
-                <p class="text-xs text-zinc-400">${escaparTexto(c.phone)}</p>
-              </div>
-              <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 font-bold text-xs">
-                ${sellos} / 6
-              </span>
-            </div>
-
-            <div class="flex gap-2">
-              <button onclick="cambiarSellos('${c.id}', ${sellos + 1})"
-                class="flex-1 py-2 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs">
-                +1 Sello
-              </button>
-
-              <button onclick="cambiarSellos('${c.id}', ${sellos >= 6 ? 0 : Math.max(0, sellos - 1)})"
-                class="py-2 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-xs">
-                ${sellos >= 6 ? "Canjear" : "-1"}
-              </button>
-
-              <button onclick="eliminarCliente('${c.id}', '${escaparTexto(c.name)}')"
-                class="py-2 px-3 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-red-400 font-semibold text-xs">
-                Borrar
-              </button>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    async function cambiarSellos(id, nuevosSellos) {
-      const { error } = await db
-        .from("clients")
-        .update({ stamps: nuevosSellos })
-        .eq("id", id);
-
-      if (error) {
-        alert("No se pudieron actualizar los sellos: " + error.message);
-        return;
-      }
-
-      await cargarClientesBarbero();
-    }
-
-    async function eliminarCliente(id, nombre) {
-      if (!confirm(`¿Seguro que querés borrar a ${nombre}?`)) return;
-
-      const { error } = await db
-        .from("clients")
-        .delete()
-        .eq("id", id);
-
-      if (error) {
-        alert("No se pudo borrar el cliente: " + error.message);
-        return;
-      }
-
-      await cargarClientesBarbero();
-    }
-
-    function escaparTexto(texto) {
-      const div = document.createElement("div");
-      div.textContent = texto || "";
-      return div.innerHTML;
-    }
-  </script>
-</body>
-</html>
+        <div id="avisoCorteGratis" class="hidden
