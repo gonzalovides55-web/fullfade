@@ -35,23 +35,21 @@
 
       <!-- Selector de vista -->
       <div class="inline-flex rounded-xl bg-zinc-900 p-1 border border-white/10 self-start sm:self-auto">
-        <button id="btnViewClient" onclick="setView('client')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-amber-500 text-black transition">
+        <button type="button" id="btnViewClient" onclick="setView('client')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-amber-500 text-black transition">
           Vista Cliente
         </button>
-        <button id="btnViewBarber" onclick="setView('barber')" class="px-4 py-2 rounded-lg text-sm font-semibold text-zinc-300 hover:text-white transition">
+        <button type="button" id="btnViewBarber" onclick="setView('barber')" class="px-4 py-2 rounded-lg text-sm font-semibold text-zinc-300 hover:text-white transition">
           Panel Barbero
         </button>
       </div>
     </header>
 
-    <!-- Acceso / Registro rápido del cliente (al escanear QR o entrar desde el celular) -->
+    <!-- Registro / Acceso rápido del cliente -->
     <section id="clientAccessBox" class="mt-6 bg-zinc-900/70 border border-white/10 rounded-2xl p-4 sm:p-5">
       <div id="clientRegisterFormBox">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-          <div>
-            <h2 class="text-sm font-bold text-white">Ingresá o registrá tu tarjeta</h2>
-            <p class="text-xs text-zinc-400">Poné tu nombre y WhatsApp para ver tus sellos o crear tu pase digital.</p>
-          </div>
+        <div class="mb-3">
+          <h2 class="text-sm font-bold text-white">Ingresá o registrá tu tarjeta</h2>
+          <p class="text-xs text-zinc-400">Poné tu nombre y WhatsApp para ver tus sellos o crear tu pase digital.</p>
         </div>
         <form onsubmit="registerOrLoadClient(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
           <input id="selfNameInput" type="text" required placeholder="Tu nombre y apellido"
@@ -82,7 +80,6 @@
 
     <!-- VISTA CLIENTE -->
     <main id="clientView" class="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <!-- Tarjeta digital -->
       <div class="lg:col-span-7 glass-card rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col justify-between">
         <div>
           <div class="flex items-start justify-between gap-4">
@@ -99,10 +96,8 @@
             </div>
           </div>
 
-          <!-- Aviso dinámico -->
           <div id="cardStatusBanner" class="mt-5 rounded-2xl p-4 text-sm font-medium border"></div>
 
-          <!-- 6 sellos + premio -->
           <div class="mt-6">
             <div class="flex items-center justify-between text-xs text-zinc-400 mb-3">
               <span>Progreso hacia tu corte gratis</span>
@@ -110,7 +105,6 @@
             </div>
             <div id="stampsGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-3"></div>
 
-            <!-- Casilla 7: Premio -->
             <div id="rewardBox" class="mt-4 rounded-2xl border p-4 flex items-center justify-between gap-3 transition">
               <div>
                 <div class="text-xs uppercase tracking-wider font-bold text-amber-400">7.º Corte · Premio</div>
@@ -137,7 +131,7 @@
           </p>
 
           <div class="mt-5 flex justify-center">
-            <div id="qrContainer" class="bg-white p-4 rounded-2xl shadow-lg"></div>
+            <div id="qrContainer" class="bg-white p-4 rounded-2xl shadow-lg min-h-[208px] min-w-[208px] flex items-center justify-center"></div>
           </div>
 
           <div class="mt-4 text-left">
@@ -175,7 +169,6 @@
 
     <!-- PANEL BARBERO -->
     <main id="barberView" class="mt-6 hidden space-y-6">
-      <!-- Selector de cliente dentro del panel barbero -->
       <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-zinc-900/70 border border-white/10 rounded-2xl p-4">
         <div class="flex-1">
           <label for="clientSelect" class="block text-xs uppercase tracking-wider text-zinc-400 mb-1">
@@ -186,7 +179,6 @@
         <div id="clientQuickBadge" class="text-xs text-zinc-300 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2"></div>
       </section>
 
-      <!-- Acciones rápidas sobre el cliente seleccionado -->
       <section class="glass-card rounded-3xl p-6">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-white/10">
           <div>
@@ -195,25 +187,24 @@
             <p id="barberActiveMeta" class="text-xs text-zinc-400 mt-0.5"></p>
           </div>
           <div class="flex flex-wrap gap-2.5">
-            <button onclick="addStamps(1)" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-sm transition">
+            <button type="button" onclick="addStamps(1)" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-sm transition">
               +1 Sello (Corte)
             </button>
-            <button onclick="addStamps(2)" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-sm transition">
+            <button type="button" onclick="addStamps(2)" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-sm transition">
               +2 Sellos (Amigo 2X)
             </button>
-            <button id="btnRedeem" onclick="redeemReward()" class="px-4 py-2.5 rounded-xl bg-purple-500 hover:bg-purple-400 text-white font-bold text-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+            <button type="button" id="btnRedeem" onclick="redeemReward()" class="px-4 py-2.5 rounded-xl bg-purple-500 hover:bg-purple-400 text-white font-bold text-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
               Canjear 7.º Gratis
             </button>
-            <button onclick="undoStamp()" class="px-3.5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold text-sm transition">
+            <button type="button" onclick="undoStamp()" class="px-3.5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold text-sm transition">
               -1 Sello
             </button>
-            <button id="btnDeleteActive" onclick="deleteActiveClient()" class="px-3.5 py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/30 border border-red-500/30 text-red-400 font-semibold text-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+            <button type="button" id="btnDeleteActive" onclick="deleteActiveClient()" class="px-3.5 py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/30 border border-red-500/30 text-red-400 font-semibold text-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
               Borrar cliente
             </button>
           </div>
         </div>
 
-        <!-- Disparadores listos para WhatsApp -->
         <div class="mt-5">
           <h3 class="text-sm font-bold text-white mb-3">Mensajes rápidos para WhatsApp</h3>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -222,7 +213,7 @@
                 <div class="text-xs font-bold text-amber-400">Aviso: falta 1 sello</div>
                 <p id="msgAlmostFree" class="text-xs text-zinc-300 mt-2 leading-relaxed"></p>
               </div>
-              <button onclick="sendWhatsApp('almost')" class="mt-3 w-full py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white transition">
+              <button type="button" onclick="sendWhatsApp('almost')" class="mt-3 w-full py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white transition">
                 Abrir en WhatsApp
               </button>
             </div>
@@ -232,7 +223,7 @@
                 <div class="text-xs font-bold text-emerald-400">Beneficio por traer amigo</div>
                 <p id="msgReferral" class="text-xs text-zinc-300 mt-2 leading-relaxed"></p>
               </div>
-              <button onclick="sendWhatsApp('referral')" class="mt-3 w-full py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white transition">
+              <button type="button" onclick="sendWhatsApp('referral')" class="mt-3 w-full py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white transition">
                 Abrir en WhatsApp
               </button>
             </div>
@@ -242,7 +233,7 @@
                 <div class="text-xs font-bold text-sky-400">Reactivación (+28 días)</div>
                 <p id="msgInactive" class="text-xs text-zinc-300 mt-2 leading-relaxed"></p>
               </div>
-              <button onclick="sendWhatsApp('inactive')" class="mt-3 w-full py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white transition">
+              <button type="button" onclick="sendWhatsApp('inactive')" class="mt-3 w-full py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white transition">
                 Abrir en WhatsApp
               </button>
             </div>
@@ -250,7 +241,6 @@
         </div>
       </section>
 
-      <!-- Alta de nuevo cliente + Lista de clientes -->
       <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <form onsubmit="createClient(event)" class="lg:col-span-5 glass-card rounded-3xl p-6 space-y-4">
           <h3 class="text-lg font-bold text-white">Nuevo cliente</h3>
@@ -313,23 +303,24 @@
     const GOAL = 6;
     const DAY_MS = 1000 * 60 * 60 * 24;
 
+    const defaultUrl = window.location.href.startsWith("http")
+      ? window.location.origin + window.location.pathname
+      : "https://gonzalovides55-web.github.io/fullfade/";
+
     const defaultState = {
       selectedId: null,
-      qrUrl: window.location.href.startsWith("http")
-        ? window.location.origin + window.location.pathname
-        : "https://gonzalovides55-web.github.io/fullfade/",
+      qrUrl: defaultUrl,
       clients: []
     };
 
     let barberUnlocked = false;
-    let currentView = "client";
     let selfClient = null;
     let state = loadState();
 
     function cloneDefaultState() {
       return {
         selectedId: null,
-        qrUrl: defaultState.qrUrl,
+        qrUrl: defaultUrl,
         clients: []
       };
     }
@@ -342,7 +333,7 @@
         if (!Array.isArray(parsed.clients)) return cloneDefaultState();
         return {
           selectedId: parsed.selectedId || (parsed.clients[0] ? parsed.clients[0].id : null),
-          qrUrl: parsed.qrUrl || defaultState.qrUrl,
+          qrUrl: parsed.qrUrl || defaultUrl,
           clients: parsed.clients
         };
       } catch {
@@ -561,7 +552,6 @@
     }
 
     function setView(view) {
-      currentView = view;
       const isClient = view === "client";
 
       document.getElementById("clientAccessBox").classList.toggle("hidden", !isClient);
@@ -652,7 +642,7 @@
 
     async function deleteClientById(id, name) {
       if (!id) return;
-      if (!confirm(`¿Seguro que querés borrar a ${name || "este cliente"}?`)) return;
+      if (!confirm("¿Seguro que querés borrar a " + (name || "este cliente") + "?")) return;
 
       if (db && !String(id).startsWith("c_")) {
         try {
@@ -759,9 +749,9 @@
     function buildMessages(client) {
       const firstName = client ? client.name.split(" ")[0] : "crack";
       return {
-        almost: `¡Hola ${firstName}! Te falta 1 solo sello para tu corte gratis en Full Fade. Reservá tu lugar y completá la tarjeta.`,
-        referral: `¡Hola ${firstName}! En Full Fade si traés un amigo en su primer corte, ambos se llevan +2 sellos. Avisanos cuando vengan.`,
-        inactive: `¡Hola ${firstName}! Ya pasaron unos días y se empieza a ir el degradé. ¿Repasamos ese fade esta semana en Full Fade?`
+        almost: "¡Hola " + firstName + "! Te falta 1 solo sello para tu corte gratis en Full Fade. Reservá tu lugar y completá la tarjeta.",
+        referral: "¡Hola " + firstName + "! En Full Fade si traés un amigo en su primer corte, ambos se llevan +2 sellos. Avisanos cuando vengan.",
+        inactive: "¡Hola " + firstName + "! Ya pasaron unos días y se empieza a ir el degradé. ¿Repasamos ese fade esta semana en Full Fade?"
       };
     }
 
@@ -771,15 +761,16 @@
       const msgs = buildMessages(client);
       const text = encodeURIComponent(msgs[type] || msgs.almost);
       const cleanPhone = client.phone.replace(/\D/g, "");
-      window.open(`https://wa.me/${cleanPhone}?text=${text}`, "_blank", "noopener,noreferrer");
+      window.open("https://wa.me/" + cleanPhone + "?text=" + text, "_blank", "noopener,noreferrer");
     }
 
     function updateQRCode(url) {
-      const cleanUrl = (url || "").trim() || defaultState.qrUrl;
+      const cleanUrl = (url || "").trim() || defaultUrl;
       state.qrUrl = cleanUrl;
       saveState();
 
       const container = document.getElementById("qrContainer");
+      if (!container) return;
       container.innerHTML = "";
       if (typeof QRCode !== "undefined") {
         new QRCode(container, {
@@ -795,31 +786,31 @@
 
     function escapeHtml(str) {
       return String(str || "")
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/"/g, """)
-        .replace(/'/g, "'");
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
     function renderClientCard(client) {
       if (!client) {
         document.getElementById("cardClientName").textContent = "Tu tarjeta Full Fade";
         document.getElementById("cardClientPhone").textContent = "Ingresá tu nombre y WhatsApp arriba para empezar";
-        document.getElementById("cardStampCounter").textContent = `0/${GOAL}`;
+        document.getElementById("cardStampCounter").textContent = "0/" + GOAL;
         document.getElementById("cardLastVisit").textContent = "Sin visitas registradas";
-        document.getElementById("cardRemainingText").textContent = `Te faltan ${GOAL} sello(s) para el 7.º gratis`;
+        document.getElementById("cardRemainingText").textContent = "Te faltan " + GOAL + " sello(s) para el 7.º gratis";
 
         const banner = document.getElementById("cardStatusBanner");
         banner.className = "mt-5 rounded-2xl p-4 text-sm font-medium border bg-white/5 border-white/10 text-zinc-300";
         banner.textContent = "Completá tus datos arriba para crear o abrir tu tarjeta digital.";
 
-        document.getElementById("stampsGrid").innerHTML = Array.from({ length: GOAL }, (_, idx) => `
-          <div class="aspect-square rounded-2xl border flex flex-col items-center justify-center bg-zinc-950/80 text-zinc-500 border-white/10">
-            <span class="text-lg font-black">${idx + 1}</span>
-            <span class="text-[10px] font-bold uppercase mt-0.5">Corte</span>
-          </div>
-        `).join("");
+        document.getElementById("stampsGrid").innerHTML = Array.from({ length: GOAL }, (_, idx) =>
+          '<div class="aspect-square rounded-2xl border flex flex-col items-center justify-center bg-zinc-950/80 text-zinc-500 border-white/10">' +
+            '<span class="text-lg font-black">' + (idx + 1) + '</span>' +
+            '<span class="text-[10px] font-bold uppercase mt-0.5">Corte</span>' +
+          '</div>'
+        ).join("");
 
         const rewardBox = document.getElementById("rewardBox");
         const rewardPill = document.getElementById("rewardStatusPill");
@@ -831,14 +822,14 @@
 
       const elapsedDays = daysSince(client.lastVisit);
       document.getElementById("cardClientName").textContent = client.name;
-      document.getElementById("cardClientPhone").textContent = `WhatsApp: +${client.phone}`;
-      document.getElementById("cardStampCounter").textContent = `${client.stamps}/${GOAL}`;
-      document.getElementById("cardLastVisit").textContent = `Último corte: hace ${elapsedDays} día(s)`;
+      document.getElementById("cardClientPhone").textContent = "WhatsApp: +" + client.phone;
+      document.getElementById("cardStampCounter").textContent = client.stamps + "/" + GOAL;
+      document.getElementById("cardLastVisit").textContent = "Último corte: hace " + elapsedDays + " día(s)";
 
       const remaining = Math.max(0, GOAL - client.stamps);
       document.getElementById("cardRemainingText").textContent = client.freeReady
         ? "¡Premio listo para usar!"
-        : `Te faltan ${remaining} sello(s) para el 7.º gratis`;
+        : "Te faltan " + remaining + " sello(s) para el 7.º gratis";
 
       const banner = document.getElementById("cardStatusBanner");
       if (client.freeReady) {
@@ -857,16 +848,16 @@
 
       document.getElementById("stampsGrid").innerHTML = Array.from({ length: GOAL }, (_, idx) => {
         const filled = idx < client.stamps;
-        return `
-          <div class="aspect-square rounded-2xl border flex flex-col items-center justify-center transition ${
-            filled
+        return (
+          '<div class="aspect-square rounded-2xl border flex flex-col items-center justify-center transition ' +
+            (filled
               ? "bg-amber-500 text-black border-amber-300 shadow-lg shadow-amber-500/20"
-              : "bg-zinc-950/80 text-zinc-500 border-white/10"
-          }">
-            <span class="text-lg font-black">${filled ? "✓" : idx + 1}</span>
-            <span class="text-[10px] font-bold uppercase mt-0.5">${filled ? "Sello" : "Corte"}</span>
-          </div>
-        `;
+              : "bg-zinc-950/80 text-zinc-500 border-white/10") +
+          '">' +
+            '<span class="text-lg font-black">' + (filled ? "✓" : (idx + 1)) + '</span>' +
+            '<span class="text-[10px] font-bold uppercase mt-0.5">' + (filled ? "Sello" : "Corte") + '</span>' +
+          '</div>'
+        );
       }).join("");
 
       const rewardBox = document.getElementById("rewardBox");
@@ -883,23 +874,21 @@
     }
 
     function render() {
-      // Barra superior del cliente
       document.getElementById("clientRegisterFormBox").classList.toggle("hidden", Boolean(selfClient));
       document.getElementById("clientLoggedBar").classList.toggle("hidden", !selfClient);
       if (selfClient) {
-        document.getElementById("loggedClientLabel").textContent = `${selfClient.name} (+${selfClient.phone})`;
+        document.getElementById("loggedClientLabel").textContent = selfClient.name + " (+" + selfClient.phone + ")";
       }
 
       renderClientCard(selfClient);
 
-      // Panel barbero
       const barberClient = getActiveBarberClient();
       const selectEl = document.getElementById("clientSelect");
       const badgeEl = document.getElementById("clientQuickBadge");
 
       if (!barberClient) {
-        selectEl.innerHTML = `<option value="">Sin clientes cargados</option>`;
-        badgeEl.innerHTML = `<span class="text-zinc-400">Agregá tu primer cliente abajo</span>`;
+        selectEl.innerHTML = '<option value="">Sin clientes cargados</option>';
+        badgeEl.innerHTML = '<span class="text-zinc-400">Agregá tu primer cliente abajo</span>';
         document.getElementById("barberActiveTitle").textContent = "Ningún cliente seleccionado";
         document.getElementById("barberActiveMeta").textContent = "Creá un cliente nuevo abajo para empezar a sumar sellos";
         document.getElementById("btnRedeem").disabled = true;
@@ -911,28 +900,31 @@
         document.getElementById("msgInactive").textContent = msgs.inactive;
 
         document.getElementById("clientCountLabel").textContent = "0 cliente(s)";
-        document.getElementById("clientsList").innerHTML = `
-          <div class="rounded-2xl border border-dashed border-white/15 p-6 text-center text-xs text-zinc-400">
-            Todavía no hay clientes registrados. Completá el formulario de la izquierda para agregar el primero.
-          </div>
-        `;
+        document.getElementById("clientsList").innerHTML =
+          '<div class="rounded-2xl border border-dashed border-white/15 p-6 text-center text-xs text-zinc-400">' +
+            'Todavía no hay clientes registrados. Completá el formulario de la izquierda para agregar el primero.' +
+          '</div>';
       } else {
         const elapsedDays = daysSince(barberClient.lastVisit);
 
         selectEl.innerHTML = state.clients
-          .map(c => `<option value="${escapeHtml(c.id)}" ${String(c.id) === String(barberClient.id) ? "selected" : ""}>${escapeHtml(c.name)} (${c.stamps}/${GOAL} sellos)</option>`)
+          .map(c =>
+            '<option value="' + escapeHtml(c.id) + '" ' + (String(c.id) === String(barberClient.id) ? "selected" : "") + '>' +
+              escapeHtml(c.name) + ' (' + c.stamps + '/' + GOAL + ' sellos)' +
+            '</option>'
+          )
           .join("");
 
         if (barberClient.freeReady) {
-          badgeEl.innerHTML = `<span class="text-emerald-400 font-bold">7.º corte gratis disponible</span>`;
+          badgeEl.innerHTML = '<span class="text-emerald-400 font-bold">7.º corte gratis disponible</span>';
         } else if (barberClient.stamps === GOAL - 1) {
-          badgeEl.innerHTML = `<span class="text-amber-400 font-bold">¡A 1 sello del corte gratis!</span>`;
+          badgeEl.innerHTML = '<span class="text-amber-400 font-bold">¡A 1 sello del corte gratis!</span>';
         } else {
-          badgeEl.innerHTML = `Última visita: hace <strong class="text-white">${elapsedDays} días</strong>`;
+          badgeEl.innerHTML = 'Última visita: hace <strong class="text-white">' + elapsedDays + ' días</strong>';
         }
 
-        document.getElementById("barberActiveTitle").textContent = `${barberClient.name} · ${barberClient.stamps}/${GOAL} sellos`;
-        document.getElementById("barberActiveMeta").textContent = `WhatsApp: +${barberClient.phone} · Última visita: hace ${elapsedDays} días`;
+        document.getElementById("barberActiveTitle").textContent = barberClient.name + " · " + barberClient.stamps + "/" + GOAL + " sellos";
+        document.getElementById("barberActiveMeta").textContent = "WhatsApp: +" + barberClient.phone + " · Última visita: hace " + elapsedDays + " días";
         document.getElementById("btnRedeem").disabled = !barberClient.freeReady;
         document.getElementById("btnDeleteActive").disabled = false;
 
@@ -941,33 +933,33 @@
         document.getElementById("msgReferral").textContent = msgs.referral;
         document.getElementById("msgInactive").textContent = msgs.inactive;
 
-        document.getElementById("clientCountLabel").textContent = `${state.clients.length} cliente(s)`;
+        document.getElementById("clientCountLabel").textContent = state.clients.length + " cliente(s)";
         document.getElementById("clientsList").innerHTML = state.clients
           .map(c => {
             const isSelected = String(c.id) === String(barberClient.id);
             const d = daysSince(c.lastVisit);
-            return `
-              <div onclick="selectClient('${escapeHtml(c.id)}')" class="cursor-pointer rounded-2xl border p-3.5 flex items-center justify-between gap-3 transition ${
-                isSelected ? "bg-amber-500/10 border-amber-400/50" : "bg-zinc-950/70 border-white/10 hover:border-white/25"
-              }">
-                <div>
-                  <div class="font-bold text-sm text-white">${escapeHtml(c.name)}</div>
-                  <div class="text-xs text-zinc-400">+${escapeHtml(c.phone)} · Hace ${d}d</div>
-                </div>
-                <div class="flex items-center gap-3">
-                  <div class="text-right">
-                    <div class="text-sm font-black ${c.freeReady ? "text-emerald-400" : "text-amber-400"}">
-                      ${c.freeReady ? "7.º GRATIS" : `${c.stamps}/${GOAL}`}
-                    </div>
-                    <div class="text-[11px] text-zinc-500">${c.freeReady ? "Canje pendiente" : "Sellos"}</div>
-                  </div>
-                  <button type="button" onclick="event.stopPropagation(); deleteClientById('${escapeHtml(c.id)}', '${escapeHtml(c.name)}')"
-                    class="px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-red-400 text-xs font-semibold transition">
-                    Borrar
-                  </button>
-                </div>
-              </div>
-            `;
+            return (
+              '<div onclick="selectClient(\'' + escapeHtml(c.id) + '\')" class="cursor-pointer rounded-2xl border p-3.5 flex items-center justify-between gap-3 transition ' +
+                (isSelected ? "bg-amber-500/10 border-amber-400/50" : "bg-zinc-950/70 border-white/10 hover:border-white/25") +
+              '">' +
+                '<div>' +
+                  '<div class="font-bold text-sm text-white">' + escapeHtml(c.name) + '</div>' +
+                  '<div class="text-xs text-zinc-400">+' + escapeHtml(c.phone) + ' · Hace ' + d + 'd</div>' +
+                '</div>' +
+                '<div class="flex items-center gap-3">' +
+                  '<div class="text-right">' +
+                    '<div class="text-sm font-black ' + (c.freeReady ? "text-emerald-400" : "text-amber-400") + '">' +
+                      (c.freeReady ? "7.º GRATIS" : (c.stamps + "/" + GOAL)) +
+                    '</div>' +
+                    '<div class="text-[11px] text-zinc-500">' + (c.freeReady ? "Canje pendiente" : "Sellos") + '</div>' +
+                  '</div>' +
+                  '<button type="button" onclick="event.stopPropagation(); deleteClientById(\'' + escapeHtml(c.id) + '\', \'' + escapeHtml(c.name) + '\')" ' +
+                    'class="px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-red-400 text-xs font-semibold transition">' +
+                    'Borrar' +
+                  '</button>' +
+                '</div>' +
+              '</div>'
+            );
           })
           .join("");
       }
@@ -979,13 +971,13 @@
       updateQRCode(state.qrUrl);
     }
 
-    (async function init() {
+    window.addEventListener("DOMContentLoaded", async () => {
       render();
       const savedPhone = localStorage.getItem(SELF_PHONE_KEY);
       if (savedPhone) {
         await loadOrCreateByPhone(savedPhone, "");
       }
-    })();
+    });
   </script>
 </body>
 </html>
