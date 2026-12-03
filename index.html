@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Full Fade — Tarjeta de Fidelización</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     body {
@@ -152,6 +153,9 @@
             <button onclick="undoStamp()" class="px-3.5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold text-sm transition">
               -1 Sello
             </button>
+            <button id="btnDeleteActive" onclick="deleteActiveClient()" class="px-3.5 py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/30 border border-red-500/30 text-red-400 font-semibold text-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+              Borrar cliente
+            </button>
           </div>
         </div>
 
@@ -232,6 +236,10 @@
   </div>
 
   <script>
+    const SUPABASE_URL = "https://cykbimwyinuytcoweqrp.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_2RJWg0er095mOeL8Vh33CQ_NmbNZ2p0";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
     const STORAGE_KEY = "full_fade_loyalty_v2";
     const GOAL = 6;
     const DAY_MS = 1000 * 60 * 60 * 24;
@@ -242,32 +250,67 @@
       clients: []
     };
 
-    let state = loadState();
-    let qrInstance = null;
+    let state = loadLocalState();
 
-    function loadState() {
+    function loadLocalState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return structuredClone(defaultState);
         const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed.clients)) return structuredClone(defaultState);
         return {
-          selectedId: parsed.selectedId || (parsed.clients[0] ? parsed.clients[0].id : null),
+          selectedId: parsed.selectedId || null,
           qrUrl: parsed.qrUrl || defaultState.qrUrl,
-          clients: parsed.clients
+          clients: Array.isArray(parsed.clients) ? parsed.clients : []
         };
       } catch {
         return structuredClone(defaultState);
       }
     }
 
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    function saveLocalState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        selectedId: state.selectedId,
+        qrUrl: state.qrUrl,
+        clients: state.clients
+      }));
+    }
+
+    function normalizeClient(row) {
+      const stamps = Number(row.stamps || 0);
+      return {
+        id: String(row.id),
+        name: row.name || "",
+        phone: String(row.phone || ""),
+        stamps,
+        freeReady: typeof row.free_ready === "boolean" ? row.free_ready : (typeof row.freeReady === "boolean" ? row.freeReady : stamps >= GOAL),
+        lastVisit: row.last_visit || row.lastVisit || row.created_at || new Date().toISOString()
+      };
+    }
+
+    async function syncClientsFromDB() {
+      const { data, error } = await db
+        .from("clients")
+        .select("*")
+        .order("id", { ascending: false });
+
+      if (error) {
+        console.error("Error leyendo Supabase:", error);
+        return;
+      }
+
+      state.clients = (data || []).map(normalizeClient);
+      if (!state.selectedId && state.clients.length > 0) {
+        state.selectedId = state.clients[0].id;
+      } else if (state.selectedId && !state.clients.some(c => c.id === state.selectedId)) {
+        state.selectedId = state.clients[0] ? state.clients[0].id : null;
+      }
+      saveLocalState();
+      render();
     }
 
     function getActiveClient() {
       if (!Array.isArray(state.clients) || state.clients.length === 0) return null;
-      return state.clients.find(c => c.id === state.selectedId) || state.clients[0];
+      return state.clients.find(c => String(c.id) === String(state.selectedId)) || state.clients[0];
     }
 
     function daysSince(isoDate) {
@@ -290,12 +333,38 @@
     }
 
     function selectClient(id) {
-      state.selectedId = id;
-      saveState();
+      state.selectedId = id || null;
+      saveLocalState();
       render();
     }
 
-    function addStamps(amount) {
+    async function persistClientUpdate(client) {
+      const payload = {
+        stamps: client.stamps,
+        free_ready: client.freeReady,
+        last_visit: client.lastVisit
+      };
+
+      let { error } = await db
+        .from("clients")
+        .update(payload)
+        .eq("id", client.id);
+
+      // Respaldo por si la tabla solo tiene columnas básicas (name, phone, stamps)
+      if (error) {
+        const fallback = await db
+          .from("clients")
+          .update({ stamps: client.stamps })
+          .eq("id", client.id);
+        error = fallback.error;
+      }
+
+      if (error) {
+        alert("No se pudo guardar en Supabase: " + error.message);
+      }
+    }
+
+    async function addStamps(amount) {
       const client = getActiveClient();
       if (!client) return;
       client.stamps = Math.min(GOAL, client.stamps + amount);
@@ -303,252 +372,10 @@
         client.freeReady = true;
       }
       client.lastVisit = new Date().toISOString();
-      saveState();
+      saveLocalState();
       render();
+      await persistClientUpdate(client);
     }
 
-    function undoStamp() {
+    async function undoStamp() {
       const client = getActiveClient();
-      if (!client) return;
-      client.stamps = Math.max(0, client.stamps - 1);
-      if (client.stamps < GOAL) {
-        client.freeReady = false;
-      }
-      saveState();
-      render();
-    }
-
-    function redeemReward() {
-      const client = getActiveClient();
-      if (!client || !client.freeReady) return;
-      client.stamps = 0;
-      client.freeReady = false;
-      client.lastVisit = new Date().toISOString();
-      saveState();
-      render();
-    }
-
-    function createClient(e) {
-      e.preventDefault();
-      const nameInput = document.getElementById("newName");
-      const phoneInput = document.getElementById("newPhone");
-      const stampsInput = document.getElementById("newInitialStamps");
-
-      const name = nameInput.value.trim();
-      const phone = phoneInput.value.replace(/\D/g, "");
-      const stamps = Number(stampsInput.value) || 0;
-
-      if (!name || !phone) return;
-
-      const newClient = {
-        id: "c_" + Date.now(),
-        name,
-        phone,
-        stamps,
-        freeReady: stamps >= GOAL,
-        lastVisit: new Date().toISOString()
-      };
-
-      state.clients.unshift(newClient);
-      state.selectedId = newClient.id;
-      saveState();
-
-      nameInput.value = "";
-      phoneInput.value = "";
-      stampsInput.value = "0";
-      render();
-    }
-
-    function buildMessages(client) {
-      const firstName = client ? client.name.split(" ")[0] : "crack";
-      return {
-        almost: `¡Hola ${firstName}! Te falta 1 solo sello para tu corte gratis en Full Fade. Reservá tu lugar y completá la tarjeta.`,
-        referral: `¡Hola ${firstName}! En Full Fade si traés un amigo en su primer corte, ambos se llevan +2 sellos. Avisanos cuando vengan.`,
-        inactive: `¡Hola ${firstName}! Ya pasaron unos días y se empieza a ir el degradé. ¿Repasamos ese fade esta semana en Full Fade?`
-      };
-    }
-
-    function sendWhatsApp(type) {
-      const client = getActiveClient();
-      if (!client) return;
-      const msgs = buildMessages(client);
-      const text = encodeURIComponent(msgs[type] || msgs.almost);
-      const cleanPhone = client.phone.replace(/\D/g, "");
-      window.open(`https://wa.me/${cleanPhone}?text=${text}`, "_blank", "noopener,noreferrer");
-    }
-
-    function updateQRCode(url) {
-      const cleanUrl = (url || "").trim() || "https://fullfade.netlify.app";
-      state.qrUrl = cleanUrl;
-      saveState();
-
-      const container = document.getElementById("qrContainer");
-      container.innerHTML = "";
-      qrInstance = new QRCode(container, {
-        text: cleanUrl,
-        width: 176,
-        height: 176,
-        colorDark: "#0b0d10",
-        colorLight: "#ffffff",
-        correctLevel: QRCode.CorrectLevel.M
-      });
-    }
-
-    function render() {
-      const client = getActiveClient();
-      const selectEl = document.getElementById("clientSelect");
-      const badgeEl = document.getElementById("clientQuickBadge");
-
-      if (!client) {
-        selectEl.innerHTML = `<option value="">Sin clientes cargados</option>`;
-        badgeEl.innerHTML = `<span class="text-zinc-400">Agregá tu primer cliente en el Panel Barbero</span>`;
-
-        document.getElementById("cardClientName").textContent = "Sin cliente seleccionado";
-        document.getElementById("cardClientPhone").textContent = "Cargá un cliente desde Panel Barbero";
-        document.getElementById("cardStampCounter").textContent = `0/${GOAL}`;
-        document.getElementById("cardLastVisit").textContent = "Sin visitas registradas";
-        document.getElementById("cardRemainingText").textContent = `Te faltan ${GOAL} sello(s) para el 7.º gratis`;
-
-        const banner = document.getElementById("cardStatusBanner");
-        banner.className = "mt-5 rounded-2xl p-4 text-sm font-medium border bg-white/5 border-white/10 text-zinc-300";
-        banner.textContent = "La lista arranca vacía. Cambiá a 'Panel Barbero' y creá tu primer cliente.";
-
-        document.getElementById("stampsGrid").innerHTML = Array.from({ length: GOAL }, (_, idx) => `
-          <div class="aspect-square rounded-2xl border flex flex-col items-center justify-center bg-zinc-950/80 text-zinc-500 border-white/10">
-            <span class="text-lg font-black">${idx + 1}</span>
-            <span class="text-[10px] font-bold uppercase mt-0.5">Corte</span>
-          </div>
-        `).join("");
-
-        const rewardBox = document.getElementById("rewardBox");
-        const rewardPill = document.getElementById("rewardStatusPill");
-        rewardBox.className = "mt-4 rounded-2xl border border-white/10 bg-zinc-950/70 p-4 flex items-center justify-between gap-3 transition";
-        rewardPill.className = "px-3 py-1.5 rounded-full text-xs font-bold bg-white/10 text-zinc-400";
-        rewardPill.textContent = "BLOQUEADO";
-
-        document.getElementById("barberActiveTitle").textContent = "Ningún cliente seleccionado";
-        document.getElementById("barberActiveMeta").textContent = "Creá un cliente nuevo abajo para empezar a sumar sellos";
-        document.getElementById("btnRedeem").disabled = true;
-
-        const msgs = buildMessages(null);
-        document.getElementById("msgAlmostFree").textContent = msgs.almost;
-        document.getElementById("msgReferral").textContent = msgs.referral;
-        document.getElementById("msgInactive").textContent = msgs.inactive;
-
-        document.getElementById("clientCountLabel").textContent = "0 cliente(s)";
-        document.getElementById("clientsList").innerHTML = `
-          <div class="rounded-2xl border border-dashed border-white/15 p-6 text-center text-xs text-zinc-400">
-            Todavía no hay clientes registrados. Completá el formulario de la izquierda para agregar el primero.
-          </div>
-        `;
-      } else {
-        const elapsedDays = daysSince(client.lastVisit);
-
-        selectEl.innerHTML = state.clients
-          .map(c => `<option value="${c.id}" ${c.id === client.id ? "selected" : ""}>${c.name} (${c.stamps}/${GOAL} sellos)</option>`)
-          .join("");
-
-        if (client.freeReady) {
-          badgeEl.innerHTML = `<span class="text-emerald-400 font-bold">7.º corte gratis disponible</span>`;
-        } else if (client.stamps === GOAL - 1) {
-          badgeEl.innerHTML = `<span class="text-amber-400 font-bold">¡A 1 sello del corte gratis!</span>`;
-        } else {
-          badgeEl.innerHTML = `Última visita: hace <strong class="text-white">${elapsedDays} días</strong>`;
-        }
-
-        document.getElementById("cardClientName").textContent = client.name;
-        document.getElementById("cardClientPhone").textContent = `WhatsApp: +${client.phone}`;
-        document.getElementById("cardStampCounter").textContent = `${client.stamps}/${GOAL}`;
-        document.getElementById("cardLastVisit").textContent = `Último corte: hace ${elapsedDays} día(s)`;
-
-        const remaining = Math.max(0, GOAL - client.stamps);
-        document.getElementById("cardRemainingText").textContent = client.freeReady
-          ? "¡Premio listo para usar!"
-          : `Te faltan ${remaining} sello(s) para el 7.º gratis`;
-
-        const banner = document.getElementById("cardStatusBanner");
-        if (client.freeReady) {
-          banner.className = "mt-5 rounded-2xl p-4 text-sm font-semibold border bg-emerald-500/15 border-emerald-400/40 text-emerald-300";
-          banner.textContent = "¡Completaste los 6 sellos! Tu 7.º corte en Full Fade está listo.";
-        } else if (client.stamps === GOAL - 1) {
-          banner.className = "mt-5 rounded-2xl p-4 text-sm font-semibold border bg-amber-500/15 border-amber-400/40 text-amber-200";
-          banner.textContent = "¡Te falta 1 solo sello para tu corte gratis! En el próximo corte ya lo tenés.";
-        } else if (elapsedDays >= 28) {
-          banner.className = "mt-5 rounded-2xl p-4 text-sm font-medium border bg-sky-500/15 border-sky-400/30 text-sky-200";
-          banner.textContent = "¿Se está borrando el degradé? Ya pasaron más de 4 semanas desde tu último corte.";
-        } else {
-          banner.className = "mt-5 rounded-2xl p-4 text-sm font-medium border bg-white/5 border-white/10 text-zinc-300";
-          banner.textContent = "Sumá 1 sello por cada corte o +2 sellos si traés un amigo.";
-        }
-
-        document.getElementById("stampsGrid").innerHTML = Array.from({ length: GOAL }, (_, idx) => {
-          const filled = idx < client.stamps;
-          return `
-            <div class="aspect-square rounded-2xl border flex flex-col items-center justify-center transition ${
-              filled
-                ? "bg-amber-500 text-black border-amber-300 shadow-lg shadow-amber-500/20"
-                : "bg-zinc-950/80 text-zinc-500 border-white/10"
-            }">
-              <span class="text-lg font-black">${filled ? "✓" : idx + 1}</span>
-              <span class="text-[10px] font-bold uppercase mt-0.5">${filled ? "Sello" : "Corte"}</span>
-            </div>
-          `;
-        }).join("");
-
-        const rewardBox = document.getElementById("rewardBox");
-        const rewardPill = document.getElementById("rewardStatusPill");
-        if (client.freeReady) {
-          rewardBox.className = "mt-4 rounded-2xl border border-emerald-400/50 bg-emerald-500/15 p-4 flex items-center justify-between gap-3 transition";
-          rewardPill.className = "px-3 py-1.5 rounded-full text-xs font-extrabold bg-emerald-400 text-black";
-          rewardPill.textContent = "DISPONIBLE";
-        } else {
-          rewardBox.className = "mt-4 rounded-2xl border border-white/10 bg-zinc-950/70 p-4 flex items-center justify-between gap-3 transition";
-          rewardPill.className = "px-3 py-1.5 rounded-full text-xs font-bold bg-white/10 text-zinc-400";
-          rewardPill.textContent = "BLOQUEADO";
-        }
-
-        document.getElementById("barberActiveTitle").textContent = `${client.name} · ${client.stamps}/${GOAL} sellos`;
-        document.getElementById("barberActiveMeta").textContent = `WhatsApp: +${client.phone} · Última visita: hace ${elapsedDays} días`;
-        document.getElementById("btnRedeem").disabled = !client.freeReady;
-
-        const msgs = buildMessages(client);
-        document.getElementById("msgAlmostFree").textContent = msgs.almost;
-        document.getElementById("msgReferral").textContent = msgs.referral;
-        document.getElementById("msgInactive").textContent = msgs.inactive;
-
-        document.getElementById("clientCountLabel").textContent = `${state.clients.length} cliente(s)`;
-        document.getElementById("clientsList").innerHTML = state.clients
-          .map(c => {
-            const isSelected = c.id === client.id;
-            const d = daysSince(c.lastVisit);
-            return `
-              <div onclick="selectClient('${c.id}')" class="cursor-pointer rounded-2xl border p-3.5 flex items-center justify-between gap-3 transition ${
-                isSelected ? "bg-amber-500/10 border-amber-400/50" : "bg-zinc-950/70 border-white/10 hover:border-white/25"
-              }">
-                <div>
-                  <div class="font-bold text-sm text-white">${c.name}</div>
-                  <div class="text-xs text-zinc-400">+${c.phone} · Hace ${d}d</div>
-                </div>
-                <div class="text-right">
-                  <div class="text-sm font-black ${c.freeReady ? "text-emerald-400" : "text-amber-400"}">
-                    ${c.freeReady ? "7.º GRATIS" : `${c.stamps}/${GOAL}`}
-                  </div>
-                  <div class="text-[11px] text-zinc-500">${c.freeReady ? "Canje pendiente" : "Sellos"}</div>
-                </div>
-              </div>
-            `;
-          })
-          .join("");
-      }
-
-      const qrInput = document.getElementById("qrUrlInput");
-      if (document.activeElement !== qrInput) {
-        qrInput.value = state.qrUrl;
-      }
-      updateQRCode(state.qrUrl);
-    }
-
-    render();
-  </script>
-</body>
-</html>
