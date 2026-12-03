@@ -33,21 +33,14 @@
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-3">
-        <!-- Estado de conexión -->
-        <span id="dbStatusBadge" class="text-[11px] px-2.5 py-1 rounded-full bg-zinc-900 border border-white/10 text-zinc-400">
-          Conectando...
-        </span>
-
-        <!-- Selector de vista -->
-        <div class="inline-flex rounded-xl bg-zinc-900 p-1 border border-white/10">
-          <button id="btnViewClient" onclick="setView('client')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-amber-500 text-black transition">
-            Vista Cliente
-          </button>
-          <button id="btnViewBarber" onclick="setView('barber')" class="px-4 py-2 rounded-lg text-sm font-semibold text-zinc-300 hover:text-white transition">
-            Panel Barbero
-          </button>
-        </div>
+      <!-- Selector de vista -->
+      <div class="inline-flex rounded-xl bg-zinc-900 p-1 border border-white/10 self-start sm:self-auto">
+        <button id="btnViewClient" onclick="setView('client')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-amber-500 text-black transition">
+          Vista Cliente
+        </button>
+        <button id="btnViewBarber" onclick="setView('barber')" class="px-4 py-2 rounded-lg text-sm font-semibold text-zinc-300 hover:text-white transition">
+          Panel Barbero
+        </button>
       </div>
     </header>
 
@@ -126,7 +119,7 @@
             <label for="qrUrlInput" class="block text-[11px] uppercase tracking-wider text-zinc-400 mb-1">
               URL pública de tu web
             </label>
-            <input id="qrUrlInput" type="url" oninput="updateQRCode(this.value)" placeholder="https://gonzalovides55-web.github.io/fullfade/"
+            <input id="qrUrlInput" type="url" oninput="updateQRCode(this.value)" placeholder="https://tu-sitio.netlify.app"
               class="w-full bg-zinc-950 border border-white/15 rounded-xl px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-amber-500" />
           </div>
         </div>
@@ -134,24 +127,6 @@
         <div class="w-full mt-5 pt-4 border-t border-white/10 text-xs text-zinc-400">
           Tip: imprimí este QR y ponelo en el espejo o caja de <strong class="text-white">Full Fade</strong>.
         </div>
-      </div>
-    </main>
-
-    <!-- LOGIN BARBERO -->
-    <main id="barberLoginView" class="mt-6 hidden">
-      <div class="max-w-md mx-auto glass-card rounded-3xl p-6 sm:p-8 space-y-4">
-        <div>
-          <span class="text-xs uppercase tracking-wider text-amber-400 font-bold">Acceso restringido</span>
-          <h2 class="text-xl font-extrabold text-white mt-1">Panel Barbero</h2>
-          <p class="text-xs text-zinc-400 mt-1">Ingresá tu contraseña para sumar sellos, crear o borrar clientes.</p>
-        </div>
-        <form onsubmit="loginBarber(event)" class="space-y-3">
-          <input id="barberPassInput" type="password" required placeholder="Contraseña"
-            class="w-full bg-zinc-950 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
-          <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-sm transition">
-            Entrar al panel
-          </button>
-        </form>
       </div>
     </main>
 
@@ -232,7 +207,7 @@
           </div>
           <div>
             <label for="newPhone" class="block text-xs text-zinc-400 mb-1">WhatsApp (con código de país/área)</label>
-            <input id="newPhone" type="text" required placeholder="Ej: 5493865000000"
+            <input id="newPhone" type="text" required placeholder="Ej: 5493815000000"
               class="w-full bg-zinc-950 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
           </div>
           <div>
@@ -254,7 +229,7 @@
             <h3 class="text-lg font-bold text-white">Clientes registrados</h3>
             <div class="flex items-center gap-3">
               <span id="clientCountLabel" class="text-xs text-zinc-400"></span>
-              <button type="button" onclick="syncClientsFromDB()" class="text-xs text-amber-400 hover:underline font-semibold">
+              <button type="button" onclick="syncFromSupabase()" class="text-xs text-amber-400 hover:underline font-semibold">
                 Sincronizar
               </button>
             </div>
@@ -268,7 +243,6 @@
   <script>
     const SUPABASE_URL = "https://cykbimwyinuytcoweqrp.supabase.co";
     const SUPABASE_KEY = "sb_publishable_2RJWg0er095mOeL8Vh33CQ_NmbNZ2p0";
-    const BARBER_PASS = "171220013g";
 
     let db = null;
     try {
@@ -276,7 +250,7 @@
         db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
       }
     } catch (e) {
-      console.error("No se pudo inicializar Supabase:", e);
+      console.error("Error iniciando Supabase:", e);
     }
 
     const STORAGE_KEY = "full_fade_loyalty_v2";
@@ -285,44 +259,40 @@
 
     const defaultState = {
       selectedId: null,
-      qrUrl: window.location.href.startsWith("http") ? window.location.href : "https://gonzalovides55-web.github.io/fullfade/",
+      qrUrl: window.location.href.startsWith("http") ? window.location.href : "https://fullfade.netlify.app",
       clients: []
     };
 
-    let barberUnlocked = false;
-    let state = loadLocalState();
+    let state = loadState();
+    let qrInstance = null;
 
-    function setDbStatus(ok, text) {
-      const el = document.getElementById("dbStatusBadge");
-      if (!el) return;
-      el.textContent = text;
-      el.className = ok
-        ? "text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300"
-        : "text-[11px] px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300";
+    function cloneDefaultState() {
+      return {
+        selectedId: null,
+        qrUrl: defaultState.qrUrl,
+        clients: []
+      };
     }
 
-    function loadLocalState() {
+    function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return { ...defaultState, clients: [] };
+        if (!raw) return cloneDefaultState();
         const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.clients)) return cloneDefaultState();
         return {
-          selectedId: parsed.selectedId || null,
+          selectedId: parsed.selectedId || (parsed.clients[0] ? parsed.clients[0].id : null),
           qrUrl: parsed.qrUrl || defaultState.qrUrl,
-          clients: Array.isArray(parsed.clients) ? parsed.clients : []
+          clients: parsed.clients
         };
       } catch {
-        return { ...defaultState, clients: [] };
+        return cloneDefaultState();
       }
     }
 
-    function saveLocalState() {
+    function saveState() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          selectedId: state.selectedId,
-          qrUrl: state.qrUrl,
-          clients: state.clients
-        }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
         console.warn("No se pudo guardar localmente:", e);
       }
@@ -342,12 +312,8 @@
       };
     }
 
-    async function syncClientsFromDB() {
-      if (!db) {
-        setDbStatus(false, "Modo local (sin SDK)");
-        return;
-      }
-
+    async function syncFromSupabase() {
+      if (!db) return;
       try {
         const { data, error } = await db
           .from("clients")
@@ -356,78 +322,24 @@
 
         if (error) {
           console.error("Error leyendo Supabase:", error);
-          setDbStatus(false, "Base de datos: " + error.message);
           return;
         }
 
-        setDbStatus(true, "Supabase conectado");
         state.clients = (data || []).map(normalizeClient);
         if (!state.selectedId && state.clients.length > 0) {
           state.selectedId = state.clients[0].id;
         } else if (state.selectedId && !state.clients.some(c => String(c.id) === String(state.selectedId))) {
           state.selectedId = state.clients[0] ? state.clients[0].id : null;
         }
-        saveLocalState();
+        saveState();
         render();
       } catch (err) {
-        console.error("Fallo de red con Supabase:", err);
-        setDbStatus(false, "Modo local (sin conexión)");
+        console.error("Error de red con Supabase:", err);
       }
     }
 
-    function getActiveClient() {
-      if (!Array.isArray(state.clients) || state.clients.length === 0) return null;
-      return state.clients.find(c => String(c.id) === String(state.selectedId)) || state.clients[0];
-    }
-
-    function daysSince(isoDate) {
-      if (!isoDate) return 0;
-      return Math.max(0, Math.floor((Date.now() - new Date(isoDate).getTime()) / DAY_MS));
-    }
-
-    function setView(view) {
-      const isClient = view === "client";
-      document.getElementById("clientView").classList.toggle("hidden", !isClient);
-
-      if (isClient) {
-        document.getElementById("barberLoginView").classList.add("hidden");
-        document.getElementById("barberView").classList.add("hidden");
-      } else {
-        document.getElementById("barberLoginView").classList.toggle("hidden", barberUnlocked);
-        document.getElementById("barberView").classList.toggle("hidden", !barberUnlocked);
-      }
-
-      document.getElementById("btnViewClient").className = isClient
-        ? "px-4 py-2 rounded-lg text-sm font-semibold bg-amber-500 text-black transition"
-        : "px-4 py-2 rounded-lg text-sm font-semibold text-zinc-300 hover:text-white transition";
-
-      document.getElementById("btnViewBarber").className = !isClient
-        ? "px-4 py-2 rounded-lg text-sm font-semibold bg-amber-500 text-black transition"
-        : "px-4 py-2 rounded-lg text-sm font-semibold text-zinc-300 hover:text-white transition";
-    }
-
-    function loginBarber(e) {
-      e.preventDefault();
-      const input = document.getElementById("barberPassInput");
-      if (input.value.trim() === BARBER_PASS) {
-        barberUnlocked = true;
-        input.value = "";
-        setView("barber");
-        syncClientsFromDB();
-      } else {
-        alert("Contraseña incorrecta.");
-      }
-    }
-
-    function selectClient(id) {
-      state.selectedId = id || null;
-      saveLocalState();
-      render();
-    }
-
-    async function persistClientUpdate(client) {
-      if (!db || String(client.id).startsWith("c_")) return;
-
+    async function persistClient(client) {
+      if (!db || !client || String(client.id).startsWith("c_")) return;
       try {
         let { error } = await db
           .from("clients")
@@ -447,13 +359,41 @@
         }
 
         if (error) {
-          setDbStatus(false, "Error al guardar: " + error.message);
-        } else {
-          setDbStatus(true, "Supabase conectado");
+          console.error("No se pudo actualizar en Supabase:", error);
         }
       } catch (e) {
         console.error(e);
       }
+    }
+
+    function getActiveClient() {
+      if (!Array.isArray(state.clients) || state.clients.length === 0) return null;
+      return state.clients.find(c => String(c.id) === String(state.selectedId)) || state.clients[0];
+    }
+
+    function daysSince(isoDate) {
+      if (!isoDate) return 0;
+      return Math.max(0, Math.floor((Date.now() - new Date(isoDate).getTime()) / DAY_MS));
+    }
+
+    function setView(view) {
+      const isClient = view === "client";
+      document.getElementById("clientView").classList.toggle("hidden", !isClient);
+      document.getElementById("barberView").classList.toggle("hidden", isClient);
+
+      document.getElementById("btnViewClient").className = isClient
+        ? "px-4 py-2 rounded-lg text-sm font-semibold bg-amber-500 text-black transition"
+        : "px-4 py-2 rounded-lg text-sm font-semibold text-zinc-300 hover:text-white transition";
+
+      document.getElementById("btnViewBarber").className = !isClient
+        ? "px-4 py-2 rounded-lg text-sm font-semibold bg-amber-500 text-black transition"
+        : "px-4 py-2 rounded-lg text-sm font-semibold text-zinc-300 hover:text-white transition";
+    }
+
+    function selectClient(id) {
+      state.selectedId = id;
+      saveState();
+      render();
     }
 
     async function addStamps(amount) {
@@ -464,9 +404,9 @@
         client.freeReady = true;
       }
       client.lastVisit = new Date().toISOString();
-      saveLocalState();
+      saveState();
       render();
-      await persistClientUpdate(client);
+      await persistClient(client);
     }
 
     async function undoStamp() {
@@ -476,9 +416,9 @@
       if (client.stamps < GOAL) {
         client.freeReady = false;
       }
-      saveLocalState();
+      saveState();
       render();
-      await persistClientUpdate(client);
+      await persistClient(client);
     }
 
     async function redeemReward() {
@@ -487,9 +427,9 @@
       client.stamps = 0;
       client.freeReady = false;
       client.lastVisit = new Date().toISOString();
-      saveLocalState();
+      saveState();
       render();
-      await persistClientUpdate(client);
+      await persistClient(client);
     }
 
     async function deleteClientById(id, name) {
@@ -517,7 +457,7 @@
       if (String(state.selectedId) === String(id)) {
         state.selectedId = state.clients[0] ? state.clients[0].id : null;
       }
-      saveLocalState();
+      saveState();
       render();
     }
 
@@ -566,18 +506,17 @@
             error = fallback.error;
           }
 
-          if (error) {
-            setDbStatus(false, "Guardado local (" + error.message + ")");
-          } else {
+          if (!error && data) {
             createdRow = data;
-            setDbStatus(true, "Supabase conectado");
+          } else if (error) {
+            console.error("Error guardando en Supabase:", error);
           }
         } catch (err) {
           console.error(err);
         }
       }
 
-      const created = normalizeClient(createdRow || {
+      const newClient = normalizeClient(createdRow || {
         id: "c_" + Date.now(),
         name,
         phone,
@@ -586,9 +525,9 @@
         lastVisit: nowIso
       });
 
-      state.clients.unshift(created);
-      state.selectedId = created.id;
-      saveLocalState();
+      state.clients.unshift(newClient);
+      state.selectedId = newClient.id;
+      saveState();
 
       nameInput.value = "";
       phoneInput.value = "";
@@ -615,36 +554,31 @@
     }
 
     function updateQRCode(url) {
-      const cleanUrl = (url || "").trim() || "https://gonzalovides55-web.github.io/fullfade/";
+      const cleanUrl = (url || "").trim() || "https://fullfade.netlify.app";
       state.qrUrl = cleanUrl;
-      saveLocalState();
+      saveState();
 
       const container = document.getElementById("qrContainer");
-      if (!container) return;
       container.innerHTML = "";
-      try {
-        if (typeof QRCode !== "undefined") {
-          new QRCode(container, {
-            text: cleanUrl,
-            width: 176,
-            height: 176,
-            colorDark: "#0b0d10",
-            colorLight: "#ffffff",
-            correctLevel: QRCode.CorrectLevel.M
-          });
-        }
-      } catch (e) {
-        console.warn("No se pudo dibujar el QR:", e);
+      if (typeof QRCode !== "undefined") {
+        qrInstance = new QRCode(container, {
+          text: cleanUrl,
+          width: 176,
+          height: 176,
+          colorDark: "#0b0d10",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.M
+        });
       }
     }
 
     function escapeHtml(str) {
       return String(str || "")
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/"/g, """)
-        .replace(/'/g, "'");
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
     function render() {
@@ -810,7 +744,7 @@
     }
 
     render();
-    syncClientsFromDB();
+    syncFromSupabase();
   </script>
 </body>
 </html>
